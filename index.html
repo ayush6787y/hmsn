@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospital Management System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #0077cc;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      font-size: 24px;
+    }
+    nav {
+      background: #005fa3;
+      padding: 10px;
+      text-align: center;
+    }
+    nav button {
+      background: #fff;
+      border: none;
+      margin: 5px;
+      padding: 10px 15px;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: 0.3s;
+    }
+    nav button:hover {
+      background: #e5e5e5;
+    }
+    section {
+      padding: 20px;
+      display: none;
+    }
+    section.active {
+      display: block;
+    }
+    .button {
+      background: #0077cc;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-right: 5px;
+    }
+    .button:hover {
+      background: #005fa3;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      background: white;
+    }
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+    th, td {
+      padding: 10px;
+      text-align: left;
+    }
+    input, select {
+      padding: 6px;
+      width: 250px;
+      margin: 5px 0;
+    }
+  </style>
+</head>
+<body>
+
+<header>🏥 Hospital Management System</header>
+
+<nav>
+  <button onclick="showSection('patients')">Patients</button>
+  <button onclick="showSection('doctors')">Doctors</button>
+  <button onclick="showSection('appointments')">Appointments</button>
+</nav>
+
+<!-- PATIENTS -->
+<section id="patients" class="active">
+  <h2>Patients</h2>
+  <div>
+    <input id="p_name" placeholder="Name">
+    <input id="p_age" placeholder="Age" type="number">
+    <input id="p_phone" placeholder="Phone">
+    <button class="button" onclick="addPatient()">Add Patient</button>
+  </div>
+
+  <div style="margin:10px 0;">
+    <button class="button" onclick="showQueue()">Show Queue</button>
+    <button class="button" onclick="showStack()">Show Stack</button>
+    <button class="button" onclick="removeFromQueue()">Dequeue</button>
+    <button class="button" onclick="removeFromStack()">Pop</button>
+  </div>
+
+  <table id="patientTable">
+    <thead>
+      <tr>
+        <th>ID</th><th>Name</th><th>Age</th><th>Phone</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<!-- DOCTORS -->
+<section id="doctors">
+  <h2>Doctors</h2>
+  <input id="d_name" placeholder="Name">
+  <input id="d_special" placeholder="Specialization">
+  <button class="button" onclick="addDoctor()">Add Doctor</button>
+
+  <table id="doctorTable">
+    <thead><tr><th>ID</th><th>Name</th><th>Specialization</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<!-- APPOINTMENTS -->
+<section id="appointments">
+  <h2>Appointments</h2>
+  <select id="selPatient"></select>
+  <select id="selDoctor"></select>
+  <input type="date" id="apptDate">
+  <button class="button" onclick="addAppointment()">Book</button>
+
+  <table id="apptTable">
+    <thead><tr><th>Patient</th><th>Doctor</th><th>Date</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<script>
+  // ========== DATA STRUCTURES ==========
+  class Stack {
+    constructor() { this.items = []; }
+    push(item) { this.items.push(item); }
+    pop() { return this.isEmpty() ? null : this.items.pop(); }
+    isEmpty() { return this.items.length === 0; }
+  }
+
+  class Queue {
+    constructor() { this.items = []; }
+    enqueue(item) { this.items.push(item); }
+    dequeue() { return this.isEmpty() ? null : this.items.shift(); }
+    isEmpty() { return this.items.length === 0; }
+  }
+
+  const patientQueue = new Queue();
+  const recentStack = new Stack();
+
+  const data = {
+    patients: [],
+    doctors: [],
+    appointments: []
+  };
+
+  // ========== UTILITIES ==========
+  const uid = (prefix) => prefix + Math.floor(Math.random() * 10000);
+
+  function showSection(id) {
+    document.querySelectorAll("section").forEach(sec => sec.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  // ========== PATIENTS ==========
+  function addPatient() {
+    const name = document.getElementById("p_name").value.trim();
+    const age = document.getElementById("p_age").value;
+    const phone = document.getElementById("p_phone").value.trim();
+
+    if (!name || !age || !phone) return alert("Please fill all fields.");
+
+    const patient = { id: uid("P-"), name, age, phone };
+    data.patients.push(patient);
+    patientQueue.enqueue(patient);
+    recentStack.push(patient);
+
+    renderPatients();
+    updateDropdowns();
+    document.getElementById("p_name").value = "";
+    document.getElementById("p_age").value = "";
+    document.getElementById("p_phone").value = "";
+  }
+
+  function renderPatients() {
+    const tbody = document.querySelector("#patientTable tbody");
+    tbody.innerHTML = data.patients.map(p =>
+      `<tr><td>${p.id}</td><td>${p.name}</td><td>${p.age}</td><td>${p.phone}</td></tr>`
+    ).join("");
+  }
+
+  function showQueue() {
+    if (patientQueue.isEmpty()) alert("Queue empty!");
+    else alert("Queue:\n" + patientQueue.items.map(p => p.name).join(", "));
+  }
+
+  function showStack() {
+    if (recentStack.isEmpty()) alert("Stack empty!");
+    else alert("Stack:\n" + recentStack.items.map(p => p.name).join(", "));
+  }
+
+  function removeFromQueue() {
+    const removed = patientQueue.dequeue();
+    if (!removed) return alert("Queue empty!");
+    alert("Dequeued: " + removed.name);
+  }
+
+  function removeFromStack() {
+    const removed = recentStack.pop();
+    if (!removed) return alert("Stack empty!");
+    alert("Popped: " + removed.name);
+  }
+
+  // ========== DOCTORS ==========
+  function addDoctor() {
+    const name = document.getElementById("d_name").value.trim();
+    const special = document.getElementById("d_special").value.trim();
+    if (!name || !special) return alert("Please fill all fields.");
+
+    const doc = { id: uid("D-"), name, special };
+    data.doctors.push(doc);
+    renderDoctors();
+    updateDropdowns();
+
+    document.getElementById("d_name").value = "";
+    document.getElementById("d_special").value = "";
+  }
+
+  function renderDoctors() {
+    const tbody = document.querySelector("#doctorTable tbody");
+    tbody.innerHTML = data.doctors.map(d =>
+      `<tr><td>${d.id}</td><td>${d.name}</td><td>${d.special}</td></tr>`
+    ).join("");
+  }
+
+  // ========== APPOINTMENTS ==========
+  function addAppointment() {
+    const pId = document.getElementById("selPatient").value;
+    const dId = document.getElementById("selDoctor").value;
+    const date = document.getElementById("apptDate").value;
+    if (!pId || !dId || !date) return alert("Please fill all fields.");
+
+    const patient = data.patients.find(p => p.id === pId);
+    const doctor = data.doctors.find(d => d.id === dId);
+    data.appointments.push({ patient, doctor, date });
+    renderAppointments();
+  }
+
+  function renderAppointments() {
+    const tbody = document.querySelector("#apptTable tbody");
+    tbody.innerHTML = data.appointments.map(a =>
+      `<tr><td>${a.patient.name}</td><td>${a.doctor.name}</td><td>${a.date}</td></tr>`
+    ).join("");
+  }
+
+  // Update dropdowns when new patients/doctors added
+  function updateDropdowns() {
+    const pSel = document.getElementById("selPatient");
+    const dSel = document.getElementById("selDoctor");
+    pSel.innerHTML = `<option value="">Select Patient</option>` + data.patients.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+    dSel.innerHTML = `<option value="">Select Doctor</option>` + data.doctors.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
+  }
+
+</script>
+
+</body>
+</html>
